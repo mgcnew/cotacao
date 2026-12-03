@@ -7,6 +7,8 @@ import {
   listShoppingProducts,
 } from "@/features/shopping-list/queries";
 import {
+  countRoundOrders,
+  hasRoundSupplierActivity,
   getRound,
   listLatestRoundRemindersByRound,
   listRoundGroups,
@@ -104,6 +106,8 @@ async function montarRodada(roundId: string, escopo: EscopoDaRodada) {
     supplierGroups,
     latestReminders,
     selectableSuppliers,
+    orderCount,
+    hasSupplierActivity,
   ] = await Promise.all([
     carregarRodadaBasica(roundId),
     gruposDaRodada(company.companyId, roundId),
@@ -130,6 +134,8 @@ async function montarRodada(roundId: string, escopo: EscopoDaRodada) {
       : Promise.resolve(
           [] as Awaited<ReturnType<typeof listSelectableSuppliers>>,
         ),
+    countRoundOrders(company.companyId, roundId),
+    hasRoundSupplierActivity(company.companyId, roundId),
   ]);
 
   if (!round) return null;
@@ -143,14 +149,16 @@ async function montarRodada(roundId: string, escopo: EscopoDaRodada) {
   const emAndamento = round.status === "active";
   const encerrada =
     round.status === "completed" || round.status === "cancelled";
-  // Depois de iniciada, a rodada só muda por atualização controlada — isso é
-  // etapa seguinte, com token e reenvio. Aqui a montagem se encerra.
+  // A montagem completa termina ao iniciar. Incluir produtos ainda é permitido
+  // até o primeiro envio ou acesso de fornecedor, inclusive no histórico removido.
   const podeMontar = podeEditar && emPreparacao;
+  const podeAdicionarItens = podeEditar && (emPreparacao || emAndamento) && !hasSupplierActivity;
+  const precisaDeCatalogo = podeMontar || (podeAdicionarItens && (escopo === "escopo" || escopo === "tudo"));
 
   const [products, shoppingItems, contatos] = await Promise.all([
     // Com unidade e códigos de barras: a montagem no celular busca e bipa o
     // produto como a lista de compras.
-    podeMontar ? listShoppingProducts(company.companyId) : Promise.resolve([]),
+    precisaDeCatalogo ? listShoppingProducts(company.companyId) : Promise.resolve([]),
     podeMontar
       ? listPendingShoppingItems(company.companyId)
       : Promise.resolve([]),
@@ -173,6 +181,7 @@ async function montarRodada(roundId: string, escopo: EscopoDaRodada) {
   return {
     companyName: company.companyName,
     round,
+    orderCount,
     groups: groups.map((g) => ({ id: g.id, name: g.name, status: g.status })),
     groupName: new Map(groups.map((g) => [g.id, g.name])),
     items,
@@ -189,6 +198,7 @@ async function montarRodada(roundId: string, escopo: EscopoDaRodada) {
     podeEditar,
     podeEnviar,
     podeMontar,
+    podeAdicionarItens,
     podeFechar,
     podeCancelar,
     emPreparacao,

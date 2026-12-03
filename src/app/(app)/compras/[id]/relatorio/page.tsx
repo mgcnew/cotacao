@@ -1,3 +1,4 @@
+import { RoundBudgetContent } from "@/components/rounds/round-budget";
 import { ArrowLeft, FileDown } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -19,16 +20,17 @@ export default async function QuotationReportPage({
   const simple = tipo === "simples";
   const report = await getRoundReport(id);
   if (!report) notFound();
+  const isBudget = Boolean(report.round.budgetDate);
 
   return (
     <div className="w-full print:bg-white print:text-black">
       <div className="print:hidden">
         <PageHeader
-          title="Relatório da cotação"
+          title={isBudget ? "Orçamento" : "Relatório da cotação"}
           description={`${report.companyName} · ${report.round.title}`}
           action={
             <>
-              <ReportViewToggle roundId={id} simple={simple} />
+              {!isBudget ? <ReportViewToggle roundId={id} simple={simple} /> : null}
               <Button asChild size="sm" variant="ghost">
                 <Link href={`/compras/${id}/alocacao`}>
                   <ArrowLeft className="size-3.5" aria-hidden /> Voltar
@@ -36,9 +38,9 @@ export default async function QuotationReportPage({
               </Button>
               <Button asChild size="sm" variant="outline">
                 <a
-                  href={`/compras/${id}/relatorio/download${simple ? "?tipo=simples" : ""}`}
+                  href={`/compras/${id}/relatorio/download${simple && !isBudget ? "?tipo=simples" : ""}`}
                 >
-                  <FileDown className="size-3.5" aria-hidden /> Baixar HTML
+                  <FileDown className="size-3.5" aria-hidden /> {isBudget ? "Baixar orçamento" : "Baixar HTML"}
                 </a>
               </Button>
               <PrintReportButton />
@@ -51,11 +53,13 @@ export default async function QuotationReportPage({
         <p className="text-sm">{report.companyName}</p>
         <h1 className="text-2xl font-bold">{report.round.title}</h1>
         <p className="text-sm">
-          {simple ? "Relatório simples" : "Relatório de conclusão da cotação"}
+          {isBudget ? "Orçamento" : simple ? "Relatório simples" : "Relatório de conclusão da cotação"}
         </p>
       </header>
 
-      {simple ? (
+      {isBudget ? (
+        <RoundBudgetContent report={report} />
+      ) : simple ? (
         <RoundReportSimpleContent report={report} />
       ) : (
         <RoundReportContent report={report} />

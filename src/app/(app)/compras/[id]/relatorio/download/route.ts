@@ -1,3 +1,4 @@
+import { renderRoundBudgetHtml } from "@/features/rounds/budget-html";
 import { z } from "zod";
 
 import { getRoundReport } from "@/features/rounds/report";
@@ -31,13 +32,15 @@ export async function GET(request: Request, { params }: RouteContext) {
   const simple = new URL(request.url).searchParams.get("tipo") === "simples";
 
   return new Response(
-    simple
+    report.round.budgetDate
+      ? renderRoundBudgetHtml(report)
+      : simple
       ? renderSimpleRoundReportHtml(report)
       : renderRoundReportHtml(report),
     {
       headers: {
         "Content-Type": "text/html; charset=utf-8",
-        "Content-Disposition": `attachment; filename="${simple ? "resumo" : "relatorio"}-${safeTitle}.html"`,
+        "Content-Disposition": `attachment; filename="${report.round.budgetDate ? "orcamento" : simple ? "resumo" : "relatorio"}-${safeTitle}.html"`,
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
       },

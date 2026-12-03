@@ -1,5 +1,7 @@
 import { ChevronDown, FileText, PackageSearch, UsersRound } from "lucide-react";
 
+import Link from "next/link";
+import { ItemForm } from "@/components/rounds/round-forms";
 import { GroupChip } from "@/components/rounds/round-crud-forms";
 import { CancelRoundForm, CompleteRoundForm } from "@/components/rounds/round-closing";
 import { SupplierGroupManager } from "@/components/rounds/supplier-group-manager";
@@ -133,6 +135,21 @@ function Scope({ dados }: { dados: DadosDaRodada }) {
         </div>
       </div>
 
+      {dados.podeAdicionarItens ? (
+        <div className="mb-5 space-y-3">
+          <p className="text-fg-muted text-sm">Ainda não houve envio ou acesso de fornecedores. Você pode adicionar os produtos que faltaram nesta cotação.</p>
+          {dados.products.length > 0 && dados.groups.some((group) => group.status === "draft" || group.status === "open") ? (
+            <ItemForm
+              roundId={dados.round.id}
+              groups={dados.groups.filter((group) => group.status === "draft" || group.status === "open")}
+              products={dados.products.map((product) => ({ id: product.id, name: product.name, purchaseUnit: product.purchaseUnit, forms: product.forms }))}
+            />
+          ) : (
+            <p className="text-fg-muted text-sm">{dados.products.length === 0 ? <Link href="/produtos/novo" className="underline">Cadastre um produto para adicionar à cotação.</Link> : "Não há grupos abertos para receber produtos."}</p>
+          )}
+        </div>
+      ) : null}
+
       <div className="space-y-3">
         {dados.groups.map((group) => {
           const items = dados.items.filter((item) => item.group_id === group.id);
@@ -188,7 +205,7 @@ function Scope({ dados }: { dados: DadosDaRodada }) {
             <ChevronDown className="ml-auto size-4 transition-transform group-open:rotate-180" aria-hidden />
           </summary>
           <div className="border-border flex flex-wrap items-start gap-2 border-t p-4">
-            {dados.emAndamento && dados.podeFechar ? <CompleteRoundForm roundId={dados.round.id} openItemCount={dados.itensEmAberto.length} openGroupCount={dados.gruposAbertos.length} /> : null}
+            {dados.emAndamento && dados.podeFechar ? <CompleteRoundForm orderCount={dados.orderCount} referenceDate={dados.round.price_research_date} roundId={dados.round.id} openItemCount={dados.itensEmAberto.length} openGroupCount={dados.gruposAbertos.length} /> : null}
             {dados.podeCancelar ? <CancelRoundForm roundId={dados.round.id} /> : null}
           </div>
         </details>

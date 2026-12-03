@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { GRUPO_PADRAO } from "@/features/rounds/groups";
 import {
+  hasRoundSupplierActivity,
   listRoundItems,
   listRoundSuppliers,
   listSelectableSuppliers,
@@ -416,6 +417,26 @@ export async function addQuotationItem(
 
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
+  const supabase = await createServerSupabaseClient();
+  const { data: round, error: roundError } = await supabase
+    .from("purchase_rounds")
+    .select("status")
+    .eq("company_id", company.companyId)
+    .eq("id", parsed.data.roundId)
+    .maybeSingle();
+  if (roundError) return { error: `Falha ao carregar a cotação: ${roundError.message}` };
+  if (!round) return { error: "Cotação não encontrada." };
+  if (round.status !== "draft" && round.status !== "active") {
+    return { error: "Cotação encerrada não permite adicionar produtos." };
+  }
+  try {
+    if (await hasRoundSupplierActivity(company.companyId, parsed.data.roundId)) {
+      return { error: "A cotação já foi enviada ou acessada por um fornecedor. Não é possível adicionar produtos por aqui." };
+    }
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Não foi possível conferir os envios da cotação." };
+  }
+
   let groupId: string = parsed.data.groupId;
   if (!groupId) {
     const grupo = await grupoPadrao(company.companyId, parsed.data.roundId);
@@ -423,7 +444,17 @@ export async function addQuotationItem(
     groupId = grupo.id;
   }
 
-  const supabase = await createServerSupabaseClient();
+  const { data: group, error: groupError } = await supabase
+    .from("purchase_round_groups")
+    .select("status")
+    .eq("company_id", company.companyId)
+    .eq("purchase_round_id", parsed.data.roundId)
+    .eq("id", groupId)
+    .maybeSingle();
+  if (groupError) return { error: `Falha ao carregar o grupo: ${groupError.message}` };
+  if (!group || !["draft", "open"].includes(group.status)) {
+    return { error: "Escolha um grupo aberto desta cotação." };
+  }
 
   const { data: product, error: productError } = await supabase
     .from("products")
@@ -860,10 +891,16 @@ export async function completeRound(
   const roundId = String(formData.get("roundId") ?? "");
   if (!roundId) return { error: "Rodada inválida." };
 
+  const budgetDate = String(formData.get("budgetDate") ?? "").trim();
+  if (budgetDate && !z.iso.date().safeParse(budgetDate).success) {
+    return { error: "Informe uma data válida para o orçamento." };
+  }
+
   const supabase = await createServerSupabaseClient();
   const { error } = await supabase.rpc("rpc_complete_round", {
     p_company_id: company.companyId,
     p_purchase_round_id: roundId,
+    p_budget_date: budgetDate || null,
   });
 
   if (error) return { error: descreverErroDeRpc(error.message) };

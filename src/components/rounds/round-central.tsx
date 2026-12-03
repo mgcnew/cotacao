@@ -118,6 +118,13 @@ export function AcoesDaRodada({
           showSupplierPriceFeedback={dados.round.show_supplier_price_feedback}
         />
       ) : null}
+      {dados.emAndamento && dados.podeAdicionarItens ? (
+        <Button asChild size="sm" variant="outline">
+          <Link href={`/compras/${id}?view=scope`}>
+            <Package className="size-3.5" aria-hidden /> Adicionar produtos
+          </Link>
+        </Button>
+      ) : null}
       {dados.round.price_research_routine_id ? <Button asChild size="sm" variant="outline"><Link href={`/pesquisas-precos/${dados.round.price_research_routine_id}/coletas/${id}`}>Relatório da pesquisa</Link></Button> : null}
       {/* Antes de iniciar não há resposta para comparar nem compra para
           decidir: os dois botões levavam a telas vazias. */}
@@ -129,21 +136,21 @@ export function AcoesDaRodada({
           <Button asChild size="sm" variant="outline">
             <Link href={`/compras/${id}/alocacao`}>
               {dados.round.status === "completed"
-                ? "Resultado da compra"
+                ? (dados.round.budget_date ? "Resultado do orçamento" : "Resultado da compra")
                 : "Decidir compra"}
             </Link>
           </Button>
           {dados.round.status === "completed" ? (
             <Button asChild size="sm" variant="outline">
               <Link href={`/compras/${id}/relatorio`}>
-                <FileText className="size-3.5" aria-hidden /> Relatório
+                <FileText className="size-3.5" aria-hidden /> {dados.round.budget_date ? "Ver orçamento" : "Relatório"}
               </Link>
             </Button>
           ) : null}
         </>
       )}
       <Badge variant={roundStatusTone(dados.round.status)}>
-        {ROUND_STATUS_LABEL[dados.round.status] ?? dados.round.status}
+        {dados.round.budget_date ? "Orçamento" : ROUND_STATUS_LABEL[dados.round.status] ?? dados.round.status}
       </Badge>
       {dados.parcialmenteFechada ? (
         <Badge variant="secondary">Parcialmente fechada</Badge>
@@ -224,6 +231,8 @@ export function CorpoDaRodada({ dados }: { dados: DadosDaRodada }) {
               <CompleteRoundForm
                 roundId={id}
                 openItemCount={dados.itensEmAberto.length}
+                orderCount={dados.orderCount}
+                referenceDate={dados.round.price_research_date}
                 openGroupCount={dados.gruposAbertos.length}
               />
             ) : null}

@@ -249,6 +249,7 @@ export function ItemForm({
       className="border-border bg-surface flex flex-col gap-3 rounded-xl border p-4"
     >
       <input type="hidden" name="roundId" value={roundId} />
+      {groups.length === 1 ? <input type="hidden" name="groupId" value={groups[0].id} /> : null}
 
       <div
         // `minmax(0,…)` e não `1fr`: numa tela larga o seletor de produto

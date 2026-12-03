@@ -2565,6 +2565,7 @@ export type Database = {
         Row: {
           price_research_routine_id: string | null;
           price_research_date: string | null;
+          budget_date: string | null;
           show_supplier_price_feedback: boolean;
           cancelled_at: string | null;
           company_id: string;
@@ -2581,6 +2582,7 @@ export type Database = {
         Insert: {
           price_research_routine_id?: string | null;
           price_research_date?: string | null;
+          budget_date?: string | null;
           show_supplier_price_feedback?: boolean;
           cancelled_at?: string | null;
           company_id: string;
@@ -2597,6 +2599,7 @@ export type Database = {
         Update: {
           price_research_routine_id?: string | null;
           price_research_date?: string | null;
+          budget_date?: string | null;
           show_supplier_price_feedback?: boolean;
           cancelled_at?: string | null;
           company_id?: string;
@@ -4830,6 +4833,7 @@ export type Database = {
       };
       v_purchase_round_progress: {
         Row: {
+          budget_date: string | null;
           company_id: string | null;
           created_at: string | null;
           items_confirmed: number | null;
@@ -5164,7 +5168,7 @@ export type Database = {
         Returns: Json;
       };
       rpc_complete_round: {
-        Args: { p_company_id: string; p_purchase_round_id: string };
+        Args: { p_company_id: string; p_purchase_round_id: string; p_budget_date?: string | null };
         Returns: Json;
       };
       rpc_confirm_receipt_prices_from_nfe: {

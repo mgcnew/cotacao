@@ -94,6 +94,7 @@ export type RoundReport = {
     createdAt: string;
     startedAt: string | null;
     completedAt: string | null;
+    budgetDate?: string | null;
     notes: string | null;
   };
   generatedAt: string;
@@ -484,6 +485,7 @@ export const getRoundReport = cache(
         createdAt: dados.round.created_at,
         startedAt: dados.round.started_at,
         completedAt: dados.round.completed_at,
+        budgetDate: dados.round.budget_date,
         notes: dados.round.notes,
       },
       generatedAt: new Date().toISOString(),

@@ -475,6 +475,8 @@ export function AlocacaoConteudo({
           {dados.podeConcluir ? (
             <CompleteRoundForm
               roundId={round.id}
+              orderCount={orders.length}
+              referenceDate={round.price_research_date}
               openItemCount={rows.filter((row) => row.commercialStatus === "open").length}
               openGroupCount={dados.gruposAbertos}
             />

@@ -51,6 +51,7 @@ export type RoundRowData = {
   totalSuppliers: number;
   ordersCreated: number;
   status: string;
+  budgetDate?: string | null;
 };
 
 function Salvar() {
@@ -194,7 +195,7 @@ export function RoundRow({
       </TableCell>
       <TableCell>
         <Badge variant={roundStatusTone(round.status)}>
-          {ROUND_STATUS_LABEL[round.status] ?? round.status}
+          {round.budgetDate ? "Orçamento" : ROUND_STATUS_LABEL[round.status] ?? round.status}
         </Badge>
       </TableCell>
       <TableCell className="text-right">
@@ -323,7 +324,7 @@ export function RoundMobileCard({
           </p>
         </div>
         <Badge className="shrink-0" variant={roundStatusTone(round.status)}>
-          {ROUND_STATUS_LABEL[round.status] ?? round.status}
+          {round.budgetDate ? "Orçamento" : ROUND_STATUS_LABEL[round.status] ?? round.status}
         </Badge>
       </div>
 

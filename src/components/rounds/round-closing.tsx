@@ -5,6 +5,8 @@ import * as React from "react";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 
+import { todayInSaoPaulo } from "@/features/rounds/budget";
+
 import { ErrorLine } from "@/components/layout/form-feedback";
 import { useFechaModalAoConcluir } from "@/components/layout/route-modal";
 import { Button } from "@/components/ui/button";
@@ -46,12 +48,18 @@ export function CompleteRoundForm({
   roundId,
   openItemCount,
   openGroupCount,
+  orderCount,
+  referenceDate,
 }: {
   roundId: string;
   /** Itens ainda sem decisão — é o que concluir vai encerrar sem compra. */
   openItemCount: number;
   openGroupCount: number;
+  orderCount: number;
+  referenceDate?: string | null;
 }) {
+  const isBudget = orderCount === 0;
+  const dateId = React.useId();
   const [confirmando, setConfirmando] = React.useState(false);
   const [state, formAction] = useActionState<RoundFormState, FormData>(
     useFechaModalAoConcluir(completeRound),
@@ -68,7 +76,7 @@ export function CompleteRoundForm({
           className="gap-1.5"
           onClick={() => setConfirmando(true)}
         >
-          <CheckCircle2 className="size-3.5" aria-hidden /> Concluir rodada
+          <CheckCircle2 className="size-3.5" aria-hidden /> {isBudget ? "Encerrar como orçamento" : "Concluir rodada"}
         </Button>
         <ErrorLine error={state.error} />
       </div>
@@ -82,7 +90,7 @@ export function CompleteRoundForm({
     >
       <input type="hidden" name="roundId" value={roundId} />
       <div>
-        <h2 className="text-fg text-sm font-semibold">Concluir a rodada</h2>
+        <h2 className="text-fg text-sm font-semibold">{isBudget ? "Encerrar como orçamento" : "Concluir a rodada"}</h2>
         <p className="text-fg-muted mt-1 text-sm">
           {openItemCount > 0
             ? `${openItemCount} ${openItemCount === 1 ? "item ainda sem decisão vai encerrar" : "itens ainda sem decisão vão encerrar"} sem compra`
@@ -93,14 +101,22 @@ export function CompleteRoundForm({
           . Os links dos fornecedores param de valer.
         </p>
         <p className="text-fg-subtle mt-1 text-xs">
-          Os pedidos já gerados seguem o caminho deles, em Pedidos.
+          {isBudget ? "Sem pedidos gerados, esta cotação será registrada como orçamento." : "Os pedidos já gerados seguem o caminho deles, em Pedidos."}
         </p>
       </div>
 
+      {isBudget ? (
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={dateId} className="text-fg text-sm font-medium">Data de referência do orçamento</label>
+          <Input id={dateId} type="date" name="budgetDate" required
+            defaultValue={referenceDate ?? todayInSaoPaulo()} />
+          <p className="text-fg-subtle text-xs">Informe o dia dos preços, mesmo que esteja formalizando depois. A data real do registro será salva separadamente.</p>
+        </div>
+      ) : null}
       <ErrorLine error={state.error} />
 
       <div className="flex items-center gap-2">
-        <Confirmar label="Concluir rodada" />
+        <Confirmar label={isBudget ? "Salvar orçamento" : "Concluir rodada"} />
         <Button
           type="button"
           size="sm"

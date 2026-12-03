@@ -168,6 +168,7 @@ async function ListaDeRodadas({
         totalSuppliers: Number(round.total_suppliers ?? 0),
         ordersCreated: Number(round.orders_created ?? 0),
         status,
+        budgetDate: round.budget_date,
       },
       passo,
       podeAgir: passo.permission === null || permissions.has(passo.permission),

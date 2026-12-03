@@ -38,7 +38,8 @@ export async function listRoundsWithProgress(
       suppliers_pending,
       items_confirmed,
       orders_created,
-      created_at
+      created_at,
+      budget_date
     `,
     )
     .eq("company_id", companyId);
@@ -90,7 +91,7 @@ export async function getRound(companyId: string, roundId: string) {
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase
     .from("purchase_rounds")
-    .select("id, title, status, notes, started_at, completed_at, created_at, show_supplier_price_feedback, price_research_routine_id, price_research_date")
+    .select("id, title, status, notes, started_at, completed_at, created_at, budget_date, show_supplier_price_feedback, price_research_routine_id, price_research_date")
     .eq("company_id", companyId)
     .eq("id", roundId)
     .maybeSingle();
@@ -292,6 +293,15 @@ export async function listSelectableSuppliers(companyId: string) {
   }));
 }
 
+export async function countRoundOrders(companyId: string, roundId: string) {
+  const supabase = await createServerSupabaseClient();
+  const { count, error } = await supabase.from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("company_id", companyId).eq("purchase_round_id", roundId);
+  if (error) throw new Error(`Falha ao contar pedidos: ${error.message}`);
+  return count ?? 0;
+}
+
 /** Pedidos com a condição de atraso derivada pela view. */
 export async function listOrdersWithDelivery(companyId: string) {
   const supabase = await createServerSupabaseClient();
@@ -371,4 +381,18 @@ export async function listLatestRoundRemindersByRound(
     latest.set(row.round_supplier_id, row.sent_at ?? row.created_at);
   }
   return latest;
+}
+
+/** Histórico completo: retirar um fornecedor não desfaz um envio ou acesso. */
+export async function hasRoundSupplierActivity(companyId: string, roundId: string) {
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase
+    .from("round_suppliers")
+    .select("id")
+    .eq("company_id", companyId)
+    .eq("purchase_round_id", roundId)
+    .or("first_sent_at.not.is.null,first_accessed_at.not.is.null,completed_at.not.is.null")
+    .limit(1);
+  if (error) throw new Error(`Falha ao conferir envios da cotação: ${error.message}`);
+  return (data?.length ?? 0) > 0;
 }
