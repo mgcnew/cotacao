@@ -9,6 +9,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 export type RoundReportOffer = {
   supplierId: string;
   supplierName: string;
+  notes?: string | null;
   quotedPrice: number | null;
   finalPrice: number | null;
   doesNotSupply: boolean;
@@ -269,6 +270,29 @@ function normalizeRoundReport(value: unknown): RoundReport | null {
   } as RoundReport;
 }
 
+/** Observações complementam o orçamento sem recalcular seus preços congelados. */
+async function withBudgetNotes(report: RoundReport, companyId: string): Promise<RoundReport> {
+  if (!report.round.budgetDate) return report;
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase
+    .from("quotation_response_items")
+    .select("notes, supplier_quotation_items!inner(quotation_item_id, round_suppliers!inner(supplier_id, purchase_round_id))")
+    .eq("company_id", companyId)
+    .eq("supplier_quotation_items.round_suppliers.purchase_round_id", report.round.id);
+  if (error) throw new Error(`Falha ao carregar observações do orçamento: ${error.message}`);
+  const notes = new Map((data ?? []).map((response) => [
+    `${response.supplier_quotation_items.quotation_item_id}:${response.supplier_quotation_items.round_suppliers.supplier_id}`,
+    response.notes,
+  ]));
+  const items = report.items.map((item) => ({ ...item, offers: item.offers.map((offer) => ({
+    ...offer, notes: offer.notes ?? notes.get(`${item.id}:${offer.supplierId}`) ?? null,
+  })) }));
+  const byId = new Map(items.map((item) => [item.id, item]));
+  return { ...report, items, groups: report.groups.map((group) => ({
+    ...group, items: group.items.map((item) => byId.get(item.id) ?? item),
+  })) };
+}
+
 /**
  * DTO do relatório gerencial. Nenhum Map ou registro cru do banco atravessa a
  * fronteira: página e download recebem somente os campos que realmente usam.
@@ -319,11 +343,11 @@ export const getRoundReport = cache(
     if (!snapshot.error) {
       const report = normalizeRoundReport(snapshot.data);
       if (report) {
-        return {
+        return withBudgetNotes({
           ...report,
           summary: { ...report.summary, packagingChoiceResult },
           realization,
-        };
+        }, company.companyId);
       }
     }
 
@@ -392,6 +416,7 @@ export const getRoundReport = cache(
           return {
             supplierId: supplier.supplier_id,
             supplierName: supplier.suppliers.name,
+            notes: cell?.notes ?? null,
             quotedPrice: cell?.quotedPrice ?? null,
             finalPrice: cell?.currentPrice ?? null,
             doesNotSupply: cell?.doesNotSupply ?? false,
