@@ -350,8 +350,8 @@ async function ProdutosContent({
             <Table
               className="block sm:table"
               containerClassName="sm:min-h-0 sm:flex-1 sm:overflow-y-auto sm:overscroll-contain"
+              containerKey={catalog.page}
               containerProps={{
-                key: catalog.page,
                 role: "region",
                 "aria-label": "Catálogo de produtos",
                 tabIndex: 0,

@@ -6,15 +6,25 @@ function Table({
   className,
   containerClassName,
   containerProps,
+  containerKey,
   ...props
 }: React.ComponentProps<"table"> & {
   containerClassName?: string;
   /** O contêiner é quem rola quando a tabela está presa à viewport, então é
-   * nele que moram `key`, `role`, `aria-label` e `tabIndex`. */
-  containerProps?: Omit<React.ComponentProps<"div">, "className">;
+   * nele que moram `role`, `aria-label` e `tabIndex`. */
+  containerProps?: Omit<React.ComponentProps<"div">, "className" | "key">;
+  /**
+   * Remonta o contêiner — é como a rolagem volta ao topo ao trocar de página.
+   *
+   * Prop própria, e não `key` dentro de `containerProps`: `key` não é uma prop
+   * comum, e espalhada em JSX o React a ignora com um aviso no console. A
+   * remontagem simplesmente não acontecia.
+   */
+  containerKey?: React.Key;
 }) {
   return (
     <div
+      key={containerKey}
       data-slot="table-container"
       className={cn("relative w-full overflow-x-auto", containerClassName)}
       {...containerProps}

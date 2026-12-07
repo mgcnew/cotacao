@@ -7,6 +7,7 @@ import { useFormStatus } from "react-dom";
 import { useFechaAoSalvar } from "@/components/layout/fecha-ao-salvar";
 import { ErrorLine } from "@/components/layout/form-feedback";
 import { IntentPrefetchLink } from "@/components/layout/intent-prefetch-link";
+import { CopyRoundDialog } from "@/components/rounds/copy-round-dialog";
 import { ResponseProgress } from "@/components/rounds/response-progress";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -68,12 +69,14 @@ export function RoundRow({
   passo,
   podeAgir,
   podeEditar,
+  podeCopiar = false,
 }: {
   round: RoundRowData;
   passo: RoundNextStep;
   /** O próximo passo é desta pessoa? Se não, o botão vira só a porta de entrada. */
   podeAgir: boolean;
   podeEditar: boolean;
+  podeCopiar?: boolean;
 }) {
   const [state, formAction] = useActionState<RoundFormState, FormData>(
     updateRound,
@@ -170,6 +173,14 @@ export function RoundRow({
               <Pencil className="size-3" aria-hidden />
             </Button>
           ) : null}
+          {podeCopiar ? (
+            <CopyRoundDialog
+              roundId={round.id}
+              title={round.title}
+              notes={round.notes}
+              compacto
+            />
+          ) : null}
         </span>
         <span className="text-fg-muted block max-w-36 text-xs whitespace-normal tabular-nums sm:hidden">
           {round.totalItems} {round.totalItems === 1 ? "produto" : "produtos"} ·{" "}
@@ -228,11 +239,13 @@ export function RoundMobileCard({
   passo,
   podeAgir,
   podeEditar,
+  podeCopiar = false,
 }: {
   round: RoundRowData;
   passo: RoundNextStep;
   podeAgir: boolean;
   podeEditar: boolean;
+  podeCopiar?: boolean;
 }) {
   const [state, formAction] = useActionState<RoundFormState, FormData>(
     updateRound,
@@ -316,6 +329,14 @@ export function RoundMobileCard({
               >
                 <Pencil className="size-3" aria-hidden />
               </Button>
+            ) : null}
+            {podeCopiar ? (
+              <CopyRoundDialog
+                roundId={round.id}
+                title={round.title}
+                notes={round.notes}
+                compacto
+              />
             ) : null}
           </span>
           <p className="text-fg-subtle mt-0.5 text-xs">

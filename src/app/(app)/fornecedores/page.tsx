@@ -312,8 +312,8 @@ async function FornecedoresContent({
             <Table
               className="block sm:table"
               containerClassName="sm:min-h-0 sm:flex-1 sm:overflow-y-auto sm:overscroll-contain"
+              containerKey={pagination.page}
               containerProps={{
-                key: pagination.page,
                 role: "region",
                 "aria-label": "Lista de fornecedores",
                 tabIndex: 0,

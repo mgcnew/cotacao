@@ -174,6 +174,7 @@ async function ListaDeRodadas({
       podeAgir: passo.permission === null || permissions.has(passo.permission),
       podeEditar:
         podeEditarRodada && status !== "completed" && status !== "cancelled",
+      podeCopiar: podeCriar && podeEditarRodada,
     };
   });
 
@@ -275,8 +276,8 @@ async function ListaDeRodadas({
             <div className="border-border bg-surface flex flex-col overflow-hidden rounded-xl border shadow-xs sm:min-h-0 sm:flex-1">
               <Table
                 containerClassName="sm:min-h-0 sm:flex-1 sm:overflow-y-auto sm:overscroll-contain"
+                containerKey={pagination.page}
                 containerProps={{
-                  key: pagination.page,
                   role: "region",
                   "aria-label": "Lista de rodadas",
                   tabIndex: 0,

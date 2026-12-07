@@ -9,6 +9,8 @@ import {
   carregarRodadaBasica,
 } from "@/features/rounds/central";
 import { CrumbTitle, ListLink } from "@/components/layout/app-breadcrumb";
+import { CopyRoundDialog } from "@/components/rounds/copy-round-dialog";
+import { getPermissions, requireActiveCompany } from "@/lib/auth/dal";
 
 /**
  * A casca da rodada em página: cabeçalho e abas que ficam, miolo que troca.
@@ -56,6 +58,9 @@ export default async function LayoutDaRodada({
             <ListLink href="/compras">Voltar</ListLink>
           </Button>
           <Suspense fallback={null}>
+            <AcaoCopiar id={id} />
+          </Suspense>
+          <Suspense fallback={null}>
             <AcaoRelatorio id={id} />
           </Suspense>
         </div>
@@ -86,6 +91,25 @@ async function Descricao({ id }: { id: string }) {
   // escrever "12 itens · 3 grupos · 10 fornecedores".
   const dados = await carregarRodada(id, "resumo");
   return <>{dados ? descreverRodada(dados) : "Esta rodada não existe mais."}</>;
+}
+
+/** Copiar vale em qualquer situação, inclusive cotação concluída ou cancelada. */
+async function AcaoCopiar({ id }: { id: string }) {
+  const company = await requireActiveCompany();
+  const [permissions, round] = await Promise.all([
+    getPermissions(company.companyId),
+    carregarRodadaBasica(id),
+  ]);
+  if (
+    !round ||
+    !permissions.has("purchase_round.create") ||
+    !permissions.has("purchase_round.update")
+  ) {
+    return null;
+  }
+  return (
+    <CopyRoundDialog roundId={id} title={round.title} notes={round.notes} />
+  );
 }
 
 async function AcaoRelatorio({ id }: { id: string }) {

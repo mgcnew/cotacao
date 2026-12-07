@@ -218,20 +218,38 @@ async function montarRodada(roundId: string, escopo: EscopoDaRodada) {
 }
 
 /**
+ * A montagem memoizada por `(rodada, escopo)`.
+ *
+ * `carregarRodada` já tinha `cache()`, mas ele guarda o resultado do ESCOPO
+ * PEDIDO. Quem pede `resumo` e quem pede `respostas` são duas entradas
+ * diferentes, e a releitura completa que o rascunho provoca ficava fora de
+ * qualquer cache: a mesma rodada montava quatro vezes numa visita — duas delas
+ * completas. As leituras com `cache()` próprio (grupos, itens, fornecedores)
+ * não repetiam; as outras onze repetiam, inclusive o catálogo inteiro de
+ * produtos. Com o cache aqui, `tudo` monta uma vez e os dois lados o dividem.
+ */
+const montarRodadaCached = cache(montarRodada);
+
+/**
  * Lê a rodada para o escopo pedido.
  *
  * Uma rodada em RASCUNHO é a montagem, que usa de tudo: nela o escopo parcial
- * não serve, e só ela paga a releitura completa. Fica aqui, e não dentro de
- * `montarRodada`, porque uma função que se chama a si mesma não tem tipo
- * inferível — e `DadosDaRodada` sai deste retorno.
+ * não serve. O status é consultado ANTES, por `carregarRodadaBasica` — que já
+ * é memoizado e que a montagem leria de todo jeito, então não é uma ida a mais
+ * ao banco. Antes o escopo parcial era montado primeiro e descartado ao
+ * descobrir o rascunho; agora o rascunho vai direto ao `tudo`.
+ *
+ * Fica aqui, e não dentro de `montarRodada`, porque uma função que se chama a
+ * si mesma não tem tipo inferível — e `DadosDaRodada` sai deste retorno.
  */
 export const carregarRodada = cache(
   async (roundId: string, escopo: EscopoDaRodada = "tudo") => {
-    const dados = await montarRodada(roundId, escopo);
-    if (dados && escopo !== "tudo" && dados.emPreparacao) {
-      return montarRodada(roundId, "tudo");
-    }
-    return dados;
+    const round = await carregarRodadaBasica(roundId);
+    if (!round) return null;
+    return montarRodadaCached(
+      roundId,
+      round.status === "draft" ? "tudo" : escopo,
+    );
   },
 );
 
